@@ -1,0 +1,112 @@
+name: Build PBRP - CPH2185
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pbrp-cph2185
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.repository.owner.id == github.event.sender.id
+    runs-on: namespace-profile-speed
+    timeout-minutes: 360
+    env:
+      DEVICE: CPH2185
+      DEVICE_PATH: device/oppo/CPH2185
+      TREE_URL: https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185.git
+      TREE_BRANCH: pbrp_12.1
+      MANIFEST_URL: https://github.com/mlm-games/manifest_pb.git
+      MANIFEST_BRANCH: android-12.1
+    steps:
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 aria2 unzip zip ccache gperf build-essential bc bison flex libssl-dev libxml2-utils xsltproc zlib1g-dev libncurses-dev liblz4-tool lzop rsync libgl1-mesa-dev lib32z1-dev gcc-multilib g++-multilib pngcrush squashfs-tools imagemagick lib32readline-dev lib32ncurses-dev libgflags-dev
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "${{ github.actor }}"
+          git config --global user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+
+      - name: Initialize and sync PBRP
+        run: |
+          set -euo pipefail
+          mkdir -p android
+          cd android
+          repo init --depth=1 -u "$MANIFEST_URL" -b "$MANIFEST_BRANCH"
+          repo sync -c -j"$(nproc --all)" --force-sync
+          mkdir -p external/noto-fonts/other
+          cd external/noto-fonts/other
+          curl -fL --retry 3 https://github.com/cd-Crypton/custom-recovery-extras/raw/main/missing-font.zip -o missing-font.zip
+          unzip -o missing-font.zip
+
+      - name: Clone CPH2185 device tree
+        run: |
+          set -euo pipefail
+          cd android
+          mkdir -p "$(dirname "$DEVICE_PATH")"
+          git clone --depth=1 -b "$TREE_BRANCH" "$TREE_URL" "$DEVICE_PATH"
+          echo "TREE_COMMIT=$(git -C "$DEVICE_PATH" rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Apply CI-only PBRP torch compatibility override
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          board = Path("android/device/oppo/CPH2185/BoardConfig.mk")
+          lines = board.read_text().splitlines()
+          lines = [line for line in lines if not re.match(r'^\s*PB_TORCH_PATH\s*:=', line)]
+          lines.append('PB_TORCH_PATH := "/tmp/of_flashlight"')
+          board.write_text("\n".join(lines) + "\n")
+          PY
+
+      - name: Build PBRP
+        run: |
+          set -euo pipefail
+          cd android
+          export ALLOW_MISSING_DEPENDENCIES=true
+          source build/envsetup.sh
+          lunch twrp_CPH2185-eng
+          mka pbrp -j"$(nproc --all)"
+
+      - name: Collect PBRP outputs
+        run: |
+          set -euo pipefail
+          OUT="android/out/target/product/$DEVICE"
+          test -s "$OUT/recovery.img"
+          mkdir -p release
+          cp "$OUT/recovery.img" release/PBRP-CPH2185.img
+          find "$OUT" -maxdepth 1 -type f \( -name 'PBRP*.zip' -o -name '*installer*.zip' -o -name 'ramdisk-recovery.*' \) -exec cp -t release {} +
+          ls -lh release
+
+      - name: Publish PBRP release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cph2185-pbrp-${{ github.run_id }}-${{ github.run_attempt }}
+          name: PBRP 12.1 - CPH2185
+          prerelease: true
+          files: release/*
+          fail_on_unmatched_files: true
+          body: |
+            Device: OPPO A15 / CPH2185
+            Recovery: PitchBlack Recovery Project 12.1
+            Manifest: ${{ env.MANIFEST_URL }} ( ${{ env.MANIFEST_BRANCH }} )
+            Device tree: ${{ env.TREE_URL }}/tree/${{ env.TREE_BRANCH }}
+            Device tree commit: ${{ env.TREE_COMMIT }}
