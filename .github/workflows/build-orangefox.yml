@@ -1,0 +1,113 @@
+name: Build OrangeFox - CPH2185
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-orangefox-cph2185
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.repository.owner.id == github.event.sender.id
+    runs-on: namespace-profile-speed
+    timeout-minutes: 360
+    env:
+      DEVICE: CPH2185
+      DEVICE_PATH: device/oppo/CPH2185
+      TREE_URL: https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185.git
+      TREE_BRANCH: ofox_12.1
+    steps:
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 aria2 unzip zip ccache gperf build-essential bc bison flex libssl-dev libxml2-utils xsltproc zlib1g-dev libncurses-dev liblz4-tool lzop rsync libgl1-mesa-dev lib32z1-dev gcc-multilib g++-multilib pngcrush squashfs-tools imagemagick lib32readline-dev lib32ncurses-dev libgflags-dev
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "${{ github.actor }}"
+          git config --global user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+
+      - name: Prepare OrangeFox build environment
+        run: |
+          set -euo pipefail
+          git clone https://gitlab.com/OrangeFox/misc/scripts.git "$RUNNER_TEMP/fox-scripts"
+          sudo bash "$RUNNER_TEMP/fox-scripts/setup/android_build_env.sh"
+          git clone https://gitlab.com/OrangeFox/sync.git -b master "$RUNNER_TEMP/fox-sync"
+          mkdir -p android
+          cd "$RUNNER_TEMP/fox-sync"
+          ./orangefox_sync.sh --branch 12.1 --path "$GITHUB_WORKSPACE/android"
+
+      - name: Clone CPH2185 device tree
+        run: |
+          set -euo pipefail
+          cd android
+          mkdir -p "$(dirname "$DEVICE_PATH")"
+          git clone --depth=1 -b "$TREE_BRANCH" "$TREE_URL" "$DEVICE_PATH"
+          echo "TREE_COMMIT=$(git -C "$DEVICE_PATH" rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Validate device tree
+        run: |
+          set -euo pipefail
+          test -f "android/$DEVICE_PATH/BoardConfig.mk"
+          test -f "android/$DEVICE_PATH/vendorsetup.sh"
+          bash -n "android/$DEVICE_PATH/vendorsetup.sh"
+
+      - name: Build OrangeFox
+        run: |
+          set -euo pipefail
+          cd android
+          export FOX_BUILD_DEVICE=CPH2185
+          export ALLOW_MISSING_DEPENDENCIES=true
+          while IFS= read -r file; do
+            sed -i '/ro\.build\.date\.utc[[:space:]]*=[[:space:]]*1230768000/d' "$file"
+          done < <(grep -RIl --include='*.mk' 'ro.build.date.utc=1230768000' "$DEVICE_PATH" || true)
+          set +e
+          source build/envsetup.sh
+          setup_status=$?
+          set -e
+          if ! declare -F lunch >/dev/null; then
+            echo "::error::Android build environment did not define lunch (envsetup status: $setup_status)"
+            exit 1
+          fi
+          lunch twrp_CPH2185-eng
+          command -v mka >/dev/null
+          mka adbd recoveryimage -j"$(nproc --all)"
+
+      - name: Collect OrangeFox outputs
+        run: |
+          set -euo pipefail
+          OUT="android/out/target/product/$DEVICE"
+          test -s "$OUT/recovery.img"
+          mkdir -p release
+          cp "$OUT/recovery.img" release/OrangeFox-CPH2185.img
+          find "$OUT" -maxdepth 1 -type f \( -name 'OrangeFox*.zip' -o -name '*installer*.zip' -o -name 'ramdisk-recovery.*' \) -exec cp -t release {} +
+          ls -lh release
+
+      - name: Publish OrangeFox release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cph2185-orangefox-${{ github.run_id }}-${{ github.run_attempt }}
+          name: OrangeFox 12.1 - CPH2185
+          prerelease: true
+          files: release/*
+          fail_on_unmatched_files: true
+          body: |
+            Device: OPPO A15 / CPH2185
+            Recovery: OrangeFox 12.1
+            Device tree: ${{ env.TREE_URL }}/tree/${{ env.TREE_BRANCH }}
+            Device tree commit: ${{ env.TREE_COMMIT }}
