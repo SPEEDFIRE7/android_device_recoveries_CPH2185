@@ -80,9 +80,12 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
 
     # Log build vars if requested
     if [ -n "$FOX_BUILD_LOG_FILE" ] && [ -f "$FOX_BUILD_LOG_FILE" ]; then
-        export | grep "FOX" >> "$FOX_BUILD_LOG_FILE"
-        export | grep "OF_" >> "$FOX_BUILD_LOG_FILE"
-        export | grep "TARGET_" >> "$FOX_BUILD_LOG_FILE"
-        export | grep "TW_" >> "$FOX_BUILD_LOG_FILE"
+        export | grep "FOX" >> "$FOX_BUILD_LOG_FILE" || true
+        export | grep "OF_" >> "$FOX_BUILD_LOG_FILE" || true
+        export | grep "TARGET_" >> "$FOX_BUILD_LOG_FILE" || true
+        export | grep "TW_" >> "$FOX_BUILD_LOG_FILE" || true
     fi
 fi
+
+# This file is sourced by envsetup; never return a failing status to it.
+return 0
