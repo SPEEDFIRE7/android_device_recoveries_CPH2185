@@ -74,8 +74,8 @@ jobs:
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             "$TARGET_DIR"
 
-          # Replace the branch contents while keeping its Git metadata.
-          rsync -a --delete --exclude='.git' "$SOURCE_DIR/" "$TARGET_DIR/"
+          # Replace device-tree files, but preserve existing GitHub Actions workflows.
+          rsync -a --delete --exclude='.git' --exclude='/.github/workflows/***' "$SOURCE_DIR/" "$TARGET_DIR/"
 
           cd "$TARGET_DIR"
           git config user.name "github-actions[bot]"
