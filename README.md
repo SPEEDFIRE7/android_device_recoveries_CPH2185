@@ -11,3 +11,7 @@ Working **FBE v1 decryption** (verified live on Android 16 GSI + stock Android 1
 - Dynamic partitions (`super`: `system`, `vendor`, `product`) and `fileencryption=aes-256-xts:aes-256-cts:v1`.
 
 > Optional note for OrangeFox cosmetic UI prop display: upstream `/sbin/foxstart.sh` checks `ro.vendor.build.version.release` before `ro.build.version.release`, so on GSI builds it can display Android 10 instead of 16 after boot. This does **not** affect decryption (which completes before `foxstart.sh` runs).
+
+## Patched vendor for decryption
+
+[Download Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched). Use this vendor together with this recovery for decryption. Extract the ZIP before flashing the vendor image with fastboot, or flash the downloaded IMG directly. Back up device-specific data first.
