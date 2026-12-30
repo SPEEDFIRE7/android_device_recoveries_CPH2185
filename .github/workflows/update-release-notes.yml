@@ -1,0 +1,110 @@
+name: Update Release Notes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update all release notes and remove this temporary workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          START='<!-- CPH2185-FASTBOOT-GUIDE:START -->'
+          END='<!-- CPH2185-FASTBOOT-GUIDE:END -->'
+          VBMETA_URL='https://raw.githubusercontent.com/SPEEDFIRE7/android_device_recoveries_CPH2185/vendor_patched/vbmeta_disabled.img'
+          VENDOR_URL='https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/download/vendor-patched/vendor-patched.img'
+
+          update_release() {
+            local tag="$1"
+            local section="$2"
+            local release_id old_body new_body
+
+            release_id="$(gh api "repos/$REPO/releases/tags/$tag" --jq '.id')"
+            old_body="$(gh api "repos/$REPO/releases/$release_id" --jq '.body // ""')"
+
+            # Remove an earlier copy of this managed section, if present.
+            new_body="$(printf '%s\n' "$old_body" | awk -v start="$START" -v end="$END" '
+              $0 == start { skip=1; next }
+              $0 == end { skip=0; next }
+              !skip { print }
+            ')"
+
+            new_body="$(printf '%s\n\n%s\n%s\n%s\n' "$new_body" "$START" "$section" "$END")"
+            gh api --method PATCH "repos/$REPO/releases/$release_id" -f body="$new_body" >/dev/null
+            echo "Updated release: $tag"
+          }
+
+          for tag in twrp ofox pbrp; do
+            case "$tag" in
+              twrp) recovery='TWRP-CPH2185.img' ;;
+              ofox) recovery='OrangeFox-CPH2185.img' ;;
+              pbrp) recovery='PBRP-CPH2185.img' ;;
+            esac
+
+            section="$(cat <<EOF
+          ## Fastboot Installation Guide
+
+          **Important:** The patched vendor and the procedure below are intended for GSI use only. Data decryption has not been tested on Stock ROM. Back up your data before flashing.
+
+          Download [vbmeta_disabled.img]($VBMETA_URL) and [vendor-patched.img]($VENDOR_URL), then place them in the same folder as your recovery image.
+
+          Connect the phone in bootloader fastboot mode and run:
+
+          ```bash
+          fastboot flash recovery $recovery
+          fastboot flash vbmeta vbmeta_disabled.img
+          fastboot flash vbmeta_system vbmeta_disabled.img
+          fastboot flash vbmeta_vendor vbmeta_disabled.img
+          fastboot reboot fastboot
+          fastboot flash vendor vendor-patched.img
+          fastboot reboot
+          ```
+
+          `fastboot reboot fastboot` enters fastbootd, which is required to flash the dynamic vendor partition.
+          EOF
+          )"
+            update_release "$tag" "$section"
+          done
+
+          vendor_section="$(cat <<EOF
+          ## Fastboot Installation Guide
+
+          **Important:** This patched vendor is intended for GSI use only. Data decryption has not been tested on Stock ROM. Back up your data before flashing.
+
+          Download [vbmeta_disabled.img]($VBMETA_URL) and [vendor-patched.img]($VENDOR_URL). Also download a compatible recovery image from the [TWRP](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/twrp), [OrangeFox](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/ofox), or [PBRP](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/pbrp) release.
+
+          Place the files in one folder, boot into bootloader fastboot mode, and run the commands below. Replace `<recovery.img>` with the exact downloaded recovery filename:
+
+          ```bash
+          fastboot flash recovery <recovery.img>
+          fastboot flash vbmeta vbmeta_disabled.img
+          fastboot flash vbmeta_system vbmeta_disabled.img
+          fastboot flash vbmeta_vendor vbmeta_disabled.img
+          fastboot reboot fastboot
+          fastboot flash vendor vendor-patched.img
+          fastboot reboot
+          ```
+
+          `fastboot reboot fastboot` enters fastbootd, which is required to flash the dynamic vendor partition.
+          EOF
+          )"
+          update_release vendor-patched "$vendor_section"
+
+          # Delete only this temporary workflow, and only after all four releases were updated.
+          workflow_path='.github/workflows/update-release-notes.yml'
+          workflow_sha="$(gh api "repos/$REPO/contents/$workflow_path?ref=recoveries_builder" --jq '.sha')"
+          gh api --method DELETE "repos/$REPO/contents/$workflow_path" \
+            -f message='Remove temporary release-notes workflow after successful update' \
+            -f sha="$workflow_sha" \
+            -f branch='recoveries_builder' >/dev/null
+
+          echo 'All four release notes updated. Temporary workflow deleted.'
