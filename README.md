@@ -25,9 +25,3 @@ mka adbd recoveryimage -j$(nproc --all)
 ## Patched vendor for decryption
 
 [Download Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched). Use this vendor together with this recovery for decryption. Extract the ZIP before flashing the vendor image with fastboot, or flash the downloaded IMG directly. Back up device-specific data first.
-
-## TWRP recovery changelog
-
-- Fixed data decryption.
-- Added super partition support (System, Vendor and Product).
-- System, Vendor and Product can be flashed from inside the recovery.
