@@ -1,0 +1,24 @@
+ro.adb.secure=0
+ro.boot.avb_version=1.1
+ro.boot.vbmeta.avb_version=1.1
+ro.vendor.mediatek.platform=MT6765
+ro.boot.dynamic_partitions=true
+ro.product.product.device=cph2185
+ro.board.platform=mt6765
+ro.product.board=oppo6765
+
+# Crypto / FBE v1 + Trustonic Keymaster 4.0 (matched to live CPH2185)
+ro.crypto.state=encrypted
+ro.crypto.type=file
+ro.crypto.volume.filenames_mode=aes-256-cts
+ro.crypto.metadata_init_delete_all_keys.enabled=false
+ro.hardware.gatekeeper=mt6765
+ro.hardware.kmsetkey=trustonic
+ro.vendor.mtk_trustonic_tee_support=1
+ro.vendor.mtk_tee_gp_support=1
+ro.keymaster.xxx.release=10.0.0
+ro.keymaster.xxx.security_patch=2021-06-01
+ro.keymaster.xxx.vbmeta_state=unlocked
+ro.keymaster.xxx.verifiedbootstate=orange
+ro.vendor.build.security_patch=2021-06-05
+ro.build.version.security_patch=2026-07-01
