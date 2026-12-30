@@ -1,5 +1,8 @@
 name: Publish patched vendor
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-vendor.yml']
   workflow_dispatch:
     inputs:
       url:
@@ -14,7 +17,7 @@ jobs:
     steps:
       - name: Download and extract vendor
         env:
-          SOURCE_URL: ${{ inputs.url }}
+          SOURCE_URL: ${{ inputs.url || 'https://pixeldrain.com/u/fVnjQoHU' }}
         run: |
           set -euo pipefail
           id="${SOURCE_URL%/}"
