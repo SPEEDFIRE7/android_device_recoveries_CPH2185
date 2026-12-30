@@ -1,0 +1,91 @@
+name: Import recovery sources
+on:
+  workflow_dispatch:
+    inputs:
+      twrp_url:
+        description: 'TWRP Pixeldrain ZIP URL'
+        required: true
+        type: string
+      ofox_url:
+        description: 'OrangeFox Pixeldrain ZIP URL'
+        required: true
+        type: string
+      pbrp_url:
+        description: 'PBRP Pixeldrain ZIP URL'
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import ZIP sources into branches
+        env:
+          TWRP_URL: ${{ inputs.twrp_url }}
+          OFOX_URL: ${{ inputs.ofox_url }}
+          PBRP_URL: ${{ inputs.pbrp_url }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          for branch in twrp_12.1 ofox_12.1 pbrp_12.1; do
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              echo "Branch already exists: $branch"; exit 1
+            fi
+          done
+          for branch in twrp_12.1 ofox_12.1 pbrp_12.1; do
+            case "$branch" in
+              twrp_12.1) url="$TWRP_URL";;
+              ofox_12.1) url="$OFOX_URL";;
+              pbrp_12.1) url="$PBRP_URL";;
+            esac
+            id=$(python3 - "$url" <<'PY'
+          import re, sys
+          from urllib.parse import urlparse
+          u = urlparse(sys.argv[1])
+          if u.scheme != 'https' or u.hostname != 'pixeldrain.com':
+              raise SystemExit('Expected https://pixeldrain.com/u/ID')
+          m = re.fullmatch(r'/u/([A-Za-z0-9]+)', u.path)
+          if not m: raise SystemExit('Invalid Pixeldrain URL')
+          print(m.group(1))
+          PY
+          )
+            tmp=$(mktemp -d)
+            curl --fail --location --retry 3 "https://pixeldrain.com/api/file/$id" -o "$tmp/source.zip"
+            python3 - "$tmp/source.zip" "$tmp/unpacked" <<'PY'
+          import os, stat, sys, zipfile
+          from pathlib import Path, PurePosixPath
+          archive, dest = sys.argv[1:]
+          root = Path(dest); root.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  p = PurePosixPath(item.filename)
+                  mode = item.external_attr >> 16
+                  if p.is_absolute() or '..' in p.parts or '\\' in item.filename or '.git' in p.parts or stat.S_ISLNK(mode):
+                      raise SystemExit('Unsafe ZIP entry: ' + item.filename)
+              if z.testzip(): raise SystemExit('Corrupt ZIP')
+              z.extractall(root)
+              for item in z.infolist():
+                  if not item.is_dir() and (item.external_attr >> 16) & 0o111:
+                      (root / item.filename).chmod(0o755)
+          entries = [p for p in root.iterdir() if p.name != '__MACOSX']
+          if not entries: raise SystemExit('Empty ZIP')
+          source = entries[0] if len(entries) == 1 and entries[0].is_dir() else root
+          if not any(source.iterdir()): raise SystemExit('Empty source')
+          Path(dest + '.path').write_text(str(source))
+          PY
+            source=$(cat "$tmp/unpacked.path")
+            git switch --detach "$base"
+            git switch -c "$branch"
+            git rm -r --ignore-unmatch .
+            cp -a "$source"/. .
+            git add -f .
+            git commit -m "Import $branch recovery sources"
+            git push origin "HEAD:refs/heads/$branch"
+            rm -rf "$tmp"
+          done
