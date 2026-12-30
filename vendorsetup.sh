@@ -6,14 +6,16 @@
 FDEVICE="CPH2185"
 
 fox_get_target_device() {
-    local chkdev
-    chkdev="$(echo "$BASH_SOURCE" | grep -w "$FDEVICE")"
-    if [ -n "$chkdev" ]; then
+    local source_path="${BASH_SOURCE[0]:-}"
+    local argv_text=" ${BASH_ARGV[*]:-} "
+
+    if [[ "$source_path" == *"$FDEVICE"* ]] || [[ "$argv_text" == *" $FDEVICE "* ]]; then
         FOX_BUILD_DEVICE="$FDEVICE"
-    else
-        chkdev="$(set | grep BASH_ARGV | grep -w "$FDEVICE")"
-        [ -n "$chkdev" ] && FOX_BUILD_DEVICE="$FDEVICE"
     fi
+
+    # This helper is sourced by envsetup under 'set -e'; never leak a
+    # failed grep/test status into the caller.
+    return 0
 }
 
 if [ -z "$1" ] && [ -z "$FOX_BUILD_DEVICE" ]; then
