@@ -21,6 +21,7 @@ jobs:
           ## Changelog
 
           - Fixed data decryption.
+- Data decryption has not been tested on stock ROM.
           - Added support for the dynamic partitions inside super: System, Vendor and Product.
           - System, Vendor and Product can be flashed from within the recovery.
 
