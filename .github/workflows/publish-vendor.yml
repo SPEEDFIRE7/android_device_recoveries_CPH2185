@@ -1,0 +1,62 @@
+name: Publish patched vendor
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Pixeldrain ZIP URL
+        required: true
+        default: https://pixeldrain.com/u/fVnjQoHU
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download and extract vendor
+        env:
+          SOURCE_URL: ${{ inputs.url }}
+        run: |
+          set -euo pipefail
+          id="${SOURCE_URL%/}"
+          id="${id##*/}"
+          curl --fail --location --retry 3 "https://pixeldrain.com/api/file/$id" -o vendor-patched.zip
+          unzip -t vendor-patched.zip
+          mkdir extracted
+          unzip -q vendor-patched.zip -d extracted
+          mapfile -d '' images < <(find extracted -type f \( -iname 'vendor.img' -o -iname '*vendor*.img' \) -print0)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "Expected exactly one vendor image; found ${#images[@]}"
+            find extracted -type f
+            exit 1
+          fi
+          cp "${images[0]}" vendor-patched.img
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'EOF'
+          # Vendor Patched for CPH2185
+
+          ## Installation
+          - ZIP: extract the ZIP first, then flash the extracted vendor image using fastboot.
+          - IMG: flash the downloaded vendor-patched.img directly using fastboot.
+          - Back up your device-specific data before flashing.
+
+          ## Decryption
+          Use one of these compatible recovery builds to decrypt data with this vendor:
+          - [TWRP](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/twrp_12.1)
+          - [OrangeFox](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/ofox_12.1)
+          - [PBRP](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/pbrp_12.1)
+
+          ## Notes
+          Fingerprint information is for CPH2185; CPH2179 compatibility is not guaranteed.
+          Android 10–15 vibration and Play Integrity remain untested.
+          EOF
+          if gh release view vendor-patched >/dev/null 2>&1; then
+            gh release upload vendor-patched vendor-patched.zip vendor-patched.img --clobber
+            gh release edit vendor-patched --title "Vendor Patched" --notes-file release-notes.md
+          else
+            gh release create vendor-patched vendor-patched.zip vendor-patched.img --target "$GITHUB_SHA" --title "Vendor Patched" --notes-file release-notes.md
+          fi
