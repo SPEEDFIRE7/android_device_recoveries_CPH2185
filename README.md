@@ -4,13 +4,12 @@ Independent GitHub Actions build workflows for **TWRP**, **OrangeFox**, and **Pi
 
 ## Build runner
 
-These workflows are configured for the repository's self-hosted runner:
+These workflows use GitHub-hosted Actions runners:
 
-- **Runner label:** `namespace-profile-speed`
-- **Operating system:** Ubuntu 24.04 LTS
-- **Workflow setting:** `runs-on: namespace-profile-speed`
+- **Runner image:** Ubuntu 24.04 LTS
+- **Workflow setting:** `runs-on: ubuntu-24.04`
 
-The runner must be online and registered with the repository (or with the fork where the workflow is run), and it must have the `namespace-profile-speed` label. The runner account must also have permission to install the required packages with `sudo`.
+No personal runner is required. Anyone who forks this repository can use GitHub-hosted runners, subject to GitHub Actions usage limits and the account's available minutes.
 
 ## Device tree source branches
 
@@ -35,7 +34,7 @@ All three device-tree branches are hosted in this repository:
 1. Open [this repository](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185).
 2. Press **Fork** and create a fork under your GitHub account.
 3. In your fork, open **Settings → Branches** and set **recoveries_builder** as the default branch. The manual Run workflow option is exposed when the workflow file is present on the default branch.
-4. Register your Ubuntu 24.04 self-hosted runner with that fork/repository and make sure it has the `namespace-profile-speed` label. A runner attached only to the original repository is not automatically available to a fork.
+4. No runner registration is needed. The workflows automatically use GitHub-hosted `ubuntu-24.04` runners.
 5. Open **Settings → Actions → General**.
 6. Under **Actions permissions**, allow the actions you trust and keep the workflow token permissions at least **Read and write permissions** so the release step can publish build files.
 
@@ -56,7 +55,7 @@ All three device-tree branches are hosted in this repository:
 4. Press **Run workflow** again to start the build.
 5. When the run succeeds, open its **Releases** link to get the generated image and any installer ZIP produced by the build.
 
-Each workflow builds only its own recovery and runs on the Ubuntu 24.04 self-hosted runner with the `namespace-profile-speed` label.
+Each workflow builds only its own recovery and runs on a GitHub-hosted Ubuntu 24.04 runner (`ubuntu-24.04`).
 
 ## Important notes
 
@@ -64,4 +63,4 @@ Each workflow builds only its own recovery and runs on the Ubuntu 24.04 self-hos
 - PBRP applies its torch-path compatibility adjustment only to the temporary Actions checkout. The source branch is not modified.
 - The workflows produce recovery build files; they do not flash a phone or change its partitions.
 - A successful workflow run is not a guarantee that an image is safe for every device configuration. Verify the output and device compatibility before flashing.
-- If GitHub reports that no runner matches `namespace-profile-speed`, verify that your Ubuntu 24.04 runner is online and registered with the repository where the workflow is running, and that the label is spelled exactly the same.
+- GitHub-hosted runner availability and included minutes depend on the repository owner's GitHub plan and usage limits. Large Android builds may exceed the memory, disk-space, or execution-time limits of standard hosted runners.
