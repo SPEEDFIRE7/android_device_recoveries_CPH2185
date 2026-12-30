@@ -44,9 +44,6 @@ jobs:
                 "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-OrangeFox-dedicated-52727435114-1/OrangeFox-CPH2185.img" \
                 -o release-assets/OrangeFox-CPH2185.img
               curl -fL --retry 3 --retry-delay 2 \
-                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188181-1/PBRP-CPH2185.img" \
-                -o release-assets/PBRP-CPH2185.img
-              curl -fL --retry 3 --retry-delay 2 \
                 "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-OrangeFox-dedicated-52727435114-1/OrangeFox-R12.0_dynamic-fl-Stable-CPH2185.zip" \
                 -o release-assets/OrangeFox-R12.0_dynamic-fl-Stable-CPH2185.zip
               ;;
