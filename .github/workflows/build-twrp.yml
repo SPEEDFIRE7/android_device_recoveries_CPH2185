@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     if: github.event.repository.owner.id == github.event.sender.id
-    runs-on: namespace-profile-speed
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
       DEVICE: CPH2185
