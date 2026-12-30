@@ -29,7 +29,7 @@ jobs:
           [Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched) is required for decryption with this recovery.
           EOF
             if [ "$tag" != twrp ]; then
-              printf '\n- Fixed flashlight.\n' >> notes.md
+              sed -i '/^## Patched vendor/i\- Fixed flashlight.\n' notes.md
             fi
             gh release edit "$tag" --notes-file notes.md
           done
