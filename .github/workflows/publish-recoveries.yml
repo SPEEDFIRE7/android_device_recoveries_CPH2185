@@ -2,6 +2,15 @@ name: Publish CPH2185 Recoveries
 
 on:
   workflow_dispatch:
+    inputs:
+      recovery:
+        description: "Select the recovery to publish"
+        required: true
+        type: choice
+        options:
+          - twrp
+          - ofox
+          - pbrp
   push:
     tags:
       - "twrp"
@@ -18,7 +27,7 @@ jobs:
       - name: Download and publish recovery assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.recovery || github.ref_name }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -35,6 +44,9 @@ jobs:
                 "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-OrangeFox-dedicated-52727435114-1/OrangeFox-CPH2185.img" \
                 -o release-assets/OrangeFox-CPH2185.img
               curl -fL --retry 3 --retry-delay 2 \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188181-1/PBRP-CPH2185.img" \
+                -o release-assets/PBRP-CPH2185.img
+              curl -fL --retry 3 --retry-delay 2 \
                 "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-OrangeFox-dedicated-52727435114-1/OrangeFox-R12.0_dynamic-fl-Stable-CPH2185.zip" \
                 -o release-assets/OrangeFox-R12.0_dynamic-fl-Stable-CPH2185.zip
               ;;
@@ -47,7 +59,7 @@ jobs:
                 -o release-assets/PBRP-CPH2185-4.0-20261230-0912-UNOFFICIAL.zip
               ;;
             *)
-              echo "Unsupported recovery tag: $TAG" >&2
+              echo "Unsupported recovery selection: $TAG" >&2
               exit 1
               ;;
           esac
