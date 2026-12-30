@@ -34,4 +34,24 @@ No additional confirmed issues have been reported yet. Android 10–15 vibration
 
 ## Patched vendor download
 
-[Vendor Patched release](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched) — download the ZIP or IMG. Extract the ZIP before flashing the vendor image with fastboot; an IMG can be flashed directly with fastboot. Use one of the three compatible recoveries above for decryption.
+[Vendor Patched release](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched) — download the ZIP or IMG. Extract the ZIP before flashing the vendor image; an IMG can be flashed directly.
+
+## Required GSI flashing procedure
+
+**Important:** Flash `vbmeta_disabled.img` to all three partitions: `vbmeta`, `vbmeta_system`, and `vbmeta_vendor`. This patched vendor and its decryption setup are intended for GSI use only. Data decryption has not been tested on stock ROM. Back up your data before proceeding.
+
+Download [vbmeta_disabled.img](https://raw.githubusercontent.com/SPEEDFIRE7/android_device_recoveries_CPH2185/vendor_patched/vbmeta_disabled.img), [vendor-patched.img](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/download/vendor-patched/vendor-patched.img), and the IMG for your chosen recovery from its release page.
+
+From the folder containing the downloaded files, use the matching recovery filename:
+
+```bash
+fastboot flash recovery <recovery.img>
+fastboot flash vbmeta vbmeta_disabled.img
+fastboot flash vbmeta_system vbmeta_disabled.img
+fastboot flash vbmeta_vendor vbmeta_disabled.img
+fastboot reboot fastboot
+fastboot flash vendor vendor-patched.img
+fastboot reboot
+```
+
+Replace `<recovery.img>` with the exact downloaded filename (TWRP-CPH2185.img, OrangeFox-CPH2185.img, or PBRP-CPH2185.img). The reboot-to-fastboot command enters **fastbootd** for the dynamic `vendor` partition.
