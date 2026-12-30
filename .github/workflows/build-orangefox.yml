@@ -18,7 +18,7 @@ jobs:
     env:
       DEVICE: CPH2185
       DEVICE_PATH: device/oppo/CPH2185
-      TREE_URL: https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185.git
+      TREE_URL: ${{ github.server_url }}/${{ github.repository }}.git
       TREE_BRANCH: ofox_12.1
     steps:
       - name: Install build dependencies
