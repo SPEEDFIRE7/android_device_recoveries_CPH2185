@@ -1,0 +1,134 @@
+on init
+    mkdir /mnt/vendor/persist 0771 system system
+    wait /dev/block/platform/bootdevice/by-name/persist 5
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist rw
+    chown system system /mnt/vendor/persist
+    chmod 0771 /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    chown system system /mnt/vendor/persist/mcRegistry
+    chmod 0771 /mnt/vendor/persist/mcRegistry
+    setprop ro.hardware.gatekeeper mt6765
+    setprop ro.hardware.kmsetkey trustonic
+    setprop ro.crypto.volume.filenames_mode aes-256-cts
+    setprop ro.keymaster.xxx.release 10.0.0
+    setprop ro.keymaster.xxx.security_patch 2021-06-01
+    setprop ro.vendor.build.security_patch 2021-06-05
+    setprop ro.vendor.build.version.release 10
+
+on fs
+    install_keyring
+    setprop crypto.ready 1
+
+on post-fs
+    mkdir /tmp/of_flashlight 0777 root root
+    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    mkdir /data/vendor/mcRegistry 0775 system system
+    mkdir /data/vendor/key_provisioning 0771 system system
+    mkdir /data/vendor_de/0/cryptoeng 0770 system system
+    wait /dev/mobicore 5
+    start mobicore
+    wait /dev/mobicore-user 5
+
+service keystore_auth /system/bin/keystore_auth
+    oneshot
+    user system
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+# Delay gatekeeper until after keymaster-4-0 completes TEE_Configure()
+service cph2185_gk_delay /system/bin/cph2185-gk-delay.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+# Stock Android 10 Trustonic MobiCore daemon (exact stock trustonic.rc intersection;
+# DO NOT pre-load 0715 tdrv_rpmb or 0717 DrAndroid — they cause NO_FREE_INSTANCES!)
+service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \
+    -r /vendor/app/mcRegistry/020f0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/05120000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/030b0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/030f0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/09070000000000000000000000000000.drbin
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
+    user root
+    group root
+    priority -20
+    disabled
+    seclabel u:r:recovery:s0
+
+# Stock Android 10 Trustonic Keymaster 4.0 HAL (start FIRST, alone, matching live Android)
+service keymaster-4-0 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic
+    setenv LD_LIBRARY_PATH /system/lib64/km29:/vendor/lib64:/system/lib64
+    user root
+    group root drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+# Stock Android 10 Gatekeeper 1.0 HAL (started AFTER keymaster-4-0 via cph2185_gk_delay)
+service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+# Persistent flashlight bridge
+service flashlightd /system/bin/flashlightd daemon
+    class core
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vol_flashlight /system/bin/cph2185-vol-flashlight
+    class late_start
+    user root
+    group root input
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on property:hwservicemanager.ready=true
+    wait /dev/mobicore 5
+    start mobicore
+    wait /dev/mobicore-user 5
+    start keymaster-4-0
+
+on property:crypto.ready=1 && property:hwservicemanager.ready=true
+    wait /dev/mobicore 5
+    start mobicore
+    wait /dev/mobicore-user 5
+    start keymaster-4-0
+
+on property:init.svc.keymaster-4-0=running
+    start cph2185_gk_delay
+
+on property:cph2185.start_gk=1
+    start gatekeeper-1-0
+
+on property:ro.crypto.state=unsupported
+    stop gatekeeper-1-0
+    stop keymaster-4-0
+    stop mobicore
+
+on property:ro.crypto.state=unencrypted
+    stop gatekeeper-1-0
+    stop keymaster-4-0
+    stop mobicore
+
+on property:twrp.decrypt.done=true
+    stop gatekeeper-1-0
+    stop keymaster-4-0
+    stop mobicore
+
+on boot
+    mkdir /tmp/of_flashlight 0777 root root
+    start flashlightd
+
+on post-fs-data
+    mkdir /data/vendor/mcRegistry 0775 system system
+    mkdir /data/vendor/key_provisioning 0771 system system
+    mkdir /data/vendor_de/0/cryptoeng 0770 system system
