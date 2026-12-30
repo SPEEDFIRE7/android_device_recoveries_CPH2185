@@ -6,16 +6,14 @@
 FDEVICE="CPH2185"
 
 fox_get_target_device() {
-    local source_path="${BASH_SOURCE[0]:-}"
-    local argv_text=" ${BASH_ARGV[*]:-} "
-
-    if [[ "$source_path" == *"$FDEVICE"* ]] || [[ "$argv_text" == *" $FDEVICE "* ]]; then
+    local chkdev
+    chkdev="$(echo "$BASH_SOURCE" | grep -w "$FDEVICE")"
+    if [ -n "$chkdev" ]; then
         FOX_BUILD_DEVICE="$FDEVICE"
+    else
+        chkdev="$(set | grep BASH_ARGV | grep -w "$FDEVICE")"
+        [ -n "$chkdev" ] && FOX_BUILD_DEVICE="$FDEVICE"
     fi
-
-    # This helper is sourced by envsetup under 'set -e'; never leak a
-    # failed grep/test status into the caller.
-    return 0
 }
 
 if [ -z "$1" ] && [ -z "$FOX_BUILD_DEVICE" ]; then
@@ -28,8 +26,8 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
     export ALLOW_MISSING_DEPENDENCIES=true
 
     # Device identifiers
-    export FOX_TARGET_DEVICES="CPH2185,cph2185,OP4E5D"
-    export TARGET_DEVICE_ALT="CPH2185,cph2185,OP4E5D"
+    export FOX_TARGET_DEVICES="CPH2185,cph2185,OP4E5D,OP4F2F"
+    export TARGET_DEVICE_ALT="CPH2185,cph2185,OP4E5D,OP4F2F"
 
     # Recovery / dynamic partition paths (confirm logical names via lpdump)
     export FOX_RECOVERY_INSTALL_PARTITION="/dev/block/platform/bootdevice/by-name/recovery"
@@ -37,8 +35,9 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
     export FOX_RECOVERY_VENDOR_PARTITION="/dev/block/mapper/vendor"
     export FOX_RECOVERY_BOOT_PARTITION="/dev/block/platform/bootdevice/by-name/boot"
 
-    # Display (720x1600 waterdrop notch)
+    # Display (720x1600 waterdrop notch, ~56 px physical / 72 theme units offset)
     export OF_HIDE_NOTCH=1
+    export OF_STATUS_H=144
     export OF_CLOCK_POS=1
     export OF_ALLOW_DISABLE_NAVBAR=0
 
@@ -80,12 +79,9 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
 
     # Log build vars if requested
     if [ -n "$FOX_BUILD_LOG_FILE" ] && [ -f "$FOX_BUILD_LOG_FILE" ]; then
-        export | grep "FOX" >> "$FOX_BUILD_LOG_FILE" || true
-        export | grep "OF_" >> "$FOX_BUILD_LOG_FILE" || true
-        export | grep "TARGET_" >> "$FOX_BUILD_LOG_FILE" || true
-        export | grep "TW_" >> "$FOX_BUILD_LOG_FILE" || true
+        export | grep "FOX" >> "$FOX_BUILD_LOG_FILE"
+        export | grep "OF_" >> "$FOX_BUILD_LOG_FILE"
+        export | grep "TARGET_" >> "$FOX_BUILD_LOG_FILE"
+        export | grep "TW_" >> "$FOX_BUILD_LOG_FILE"
     fi
 fi
-
-# This file is sourced by envsetup; never return a failing status to it.
-return 0

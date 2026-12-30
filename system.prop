@@ -21,4 +21,6 @@ ro.keymaster.xxx.security_patch=2021-06-01
 ro.keymaster.xxx.vbmeta_state=unlocked
 ro.keymaster.xxx.verifiedbootstate=orange
 ro.vendor.build.security_patch=2021-06-05
+ro.vendor.build.version.release=10
+ro.vendor.build.version.release_or_codename=10
 ro.build.version.security_patch=2026-07-01

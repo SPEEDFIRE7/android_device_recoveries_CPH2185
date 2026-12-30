@@ -13,6 +13,8 @@ on init
     setprop ro.keymaster.xxx.release 10.0.0
     setprop ro.keymaster.xxx.security_patch 2021-06-01
     setprop ro.vendor.build.security_patch 2021-06-05
+    setprop ro.vendor.build.version.release 10
+    setprop ro.vendor.build.version.release_or_codename 10
 
 on fs
     install_keyring
@@ -35,20 +37,21 @@ service keystore_auth /system/bin/keystore_auth
     disabled
     seclabel u:r:recovery:s0
 
-service keystore /system/bin/keystore /tmp/misc/keystore
+# Delay gatekeeper until after keymaster-4-0 completes TEE_Configure()
+service cph2185_gk_delay /system/bin/cph2185-gk-delay.sh
     user root
-    group root drmrpc readproc
+    group root
     disabled
+    oneshot
     seclabel u:r:recovery:s0
 
-# Stock Android 10 Trustonic MobiCore daemon (exact stock vendor/app/mcRegistry .drbin list)
+# Stock Android 10 Trustonic MobiCore daemon (exact stock trustonic.rc intersection;
+# DO NOT pre-load 0715 tdrv_rpmb or 0717 DrAndroid — they cause NO_FREE_INSTANCES!)
 service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \
     -r /vendor/app/mcRegistry/020f0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/05120000000000000000000000000000.drbin \
     -r /vendor/app/mcRegistry/030b0000000000000000000000000000.drbin \
     -r /vendor/app/mcRegistry/030f0000000000000000000000000000.drbin \
-    -r /vendor/app/mcRegistry/05120000000000000000000000000000.drbin \
-    -r /vendor/app/mcRegistry/07150000000000000000000000000000.drbin \
-    -r /vendor/app/mcRegistry/07170000000000000000000000000000.drbin \
     -r /vendor/app/mcRegistry/09070000000000000000000000000000.drbin
     setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
@@ -57,30 +60,7 @@ service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry 
     disabled
     seclabel u:r:recovery:s0
 
-# Stock Android 10 Trustonic TEE & TeeRegistry HALs
-service tee-1-0 /vendor/bin/hw/vendor.trustonic.tee@1.0-service
-    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
-    user root
-    group root system
-    disabled
-    seclabel u:r:recovery:s0
-
-service teeregistry-1-0 /vendor/bin/hw/vendor.trustonic.teeregistry@1.0-service
-    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
-    user root
-    group root system
-    disabled
-    seclabel u:r:recovery:s0
-
-# Stock Android 10 OPPO cryptoeng HAL
-service hal_cryptoeng_oppo /vendor/bin/hw/vendor.oppo.hardware.cryptoeng@1.0-service
-    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
-    user root
-    group root drmrpc input
-    disabled
-    seclabel u:r:recovery:s0
-
-# Stock Android 10 Trustonic Keymaster 4.0 HAL
+# Stock Android 10 Trustonic Keymaster 4.0 HAL (start FIRST, alone, matching live Android)
 service keymaster-4-0 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic
     setenv LD_LIBRARY_PATH /system/lib64/km29:/vendor/lib64:/system/lib64
     user root
@@ -88,7 +68,7 @@ service keymaster-4-0 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trus
     disabled
     seclabel u:r:recovery:s0
 
-# Stock Android 10 Gatekeeper 1.0 HAL
+# Stock Android 10 Gatekeeper 1.0 HAL (started AFTER keymaster-4-0 via cph2185_gk_delay)
 service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
     setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
@@ -116,46 +96,40 @@ on property:hwservicemanager.ready=true
     wait /dev/mobicore 5
     start mobicore
     wait /dev/mobicore-user 5
-    start tee-1-0
-    start teeregistry-1-0
     start keymaster-4-0
-    start gatekeeper-1-0
-    start hal_cryptoeng_oppo
 
 on property:crypto.ready=1 && property:hwservicemanager.ready=true
     wait /dev/mobicore 5
     start mobicore
     wait /dev/mobicore-user 5
-    start tee-1-0
-    start teeregistry-1-0
     start keymaster-4-0
+
+on property:init.svc.keymaster-4-0=running
+    start cph2185_gk_delay
+
+on property:cph2185.start_gk=1
     start gatekeeper-1-0
-    start hal_cryptoeng_oppo
 
 on property:ro.crypto.state=unsupported
-    stop hal_cryptoeng_oppo
     stop gatekeeper-1-0
     stop keymaster-4-0
-    stop teeregistry-1-0
-    stop tee-1-0
     stop mobicore
 
 on property:ro.crypto.state=unencrypted
-    stop hal_cryptoeng_oppo
     stop gatekeeper-1-0
     stop keymaster-4-0
-    stop teeregistry-1-0
-    stop tee-1-0
     stop mobicore
 
 on property:twrp.decrypt.done=true
-    stop hal_cryptoeng_oppo
     stop gatekeeper-1-0
     stop keymaster-4-0
-    stop teeregistry-1-0
-    stop tee-1-0
     stop mobicore
 
 on boot
     mkdir /tmp/of_flashlight 0777 root root
     start flashlightd
+
+on post-fs-data
+    mkdir /data/vendor/mcRegistry 0775 system system
+    mkdir /data/vendor/key_provisioning 0771 system system
+    mkdir /data/vendor_de/0/cryptoeng 0770 system system

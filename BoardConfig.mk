@@ -95,6 +95,7 @@ BOARD_ROOT_EXTRA_FOLDERS += metadata
 
 
 # --- Crypto / FBE (Stock Android 10 vendor + Trustonic Keymaster 4.0) ---
+TARGET_SYSTEM_PROP := $(DEVICE_PATH)/system.prop
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
