@@ -24,8 +24,9 @@ All three device-tree branches are hosted in this repository:
 
 1. Open [this repository](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185).
 2. Press **Fork** and create a fork under your GitHub account.
-3. In your fork, open **Settings → Actions → General**.
-4. Under **Actions permissions**, allow the actions you trust and save the setting. Keep the default workflow token permissions at least **Read and write permissions** so the release step can publish build files.
+3. In your fork, open **Settings → Branches** and set **recoveries_builder** as the default branch. The manual Run workflow option is exposed when the workflow file is present on the default branch.
+4. Open **Settings → Actions → General**.
+5. Under **Actions permissions**, allow the actions you trust and save the setting. Keep the default workflow token permissions at least **Read and write permissions** so the release step can publish build files.
 
 ### 2. Enable Actions workflows
 
