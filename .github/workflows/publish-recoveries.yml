@@ -49,10 +49,10 @@ jobs:
               ;;
             pbrp)
               curl -fL --retry 3 --retry-delay 2 \
-                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188181-1/PBRP-CPH2185.img" \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188196-1/PBRP-CPH2185.img" \
                 -o release-assets/PBRP-CPH2185.img
               curl -fL --retry 3 --retry-delay 2 \
-                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188181-1/PBRP-CPH2185-4.0-20261230-0912-UNOFFICIAL.zip" \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188196-1/PBRP-CPH2185-4.0-20261230-0912-UNOFFICIAL.zip" \
                 -o release-assets/PBRP-CPH2185-4.0-20261230-0912-UNOFFICIAL.zip
               ;;
             *)
