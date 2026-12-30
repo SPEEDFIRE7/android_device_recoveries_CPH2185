@@ -19,4 +19,28 @@ Working **FBE v1 decryption** (verified on Android 16 GSI).
 
 ## Patched vendor for decryption
 
-[Download Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched). This patched vendor is intended for GSI use only; use it together with this recovery for decryption. Extract the ZIP before flashing the vendor image with fastboot, or flash the downloaded IMG directly. Back up device-specific data first.
+[Download Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched). This patched vendor is intended for GSI use only; use it together with this recovery for decryption. Extract the ZIP before flashing the vendor image, or flash the downloaded IMG directly.
+
+## Required flashing steps (GSI only)
+
+**Important:** Before using this patched vendor for GSI decryption, flash the supplied `vbmeta_disabled.img` to all three partitions: `vbmeta`, `vbmeta_system`, and `vbmeta_vendor`. This patched vendor and procedure are intended for GSI use only. Data decryption has not been tested on stock ROM. Back up your data first.
+
+Download the required images to the same folder as your platform-tools:
+
+- [vbmeta_disabled.img](https://raw.githubusercontent.com/SPEEDFIRE7/android_device_recoveries_CPH2185/vendor_patched/vbmeta_disabled.img)
+- [vendor-patched.img](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/download/vendor-patched/vendor-patched.img)
+- [OrangeFox-CPH2185.img](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/download/ofox/OrangeFox-CPH2185.img)
+
+Run these commands from your computer (replace filenames only if you renamed the downloaded files):
+
+```bash
+fastboot flash recovery OrangeFox-CPH2185.img
+fastboot flash vbmeta vbmeta_disabled.img
+fastboot flash vbmeta_system vbmeta_disabled.img
+fastboot flash vbmeta_vendor vbmeta_disabled.img
+fastboot reboot fastboot
+fastboot flash vendor vendor-patched.img
+fastboot reboot
+```
+
+The `fastboot reboot fastboot` command switches the device to **fastbootd**, which is needed to flash the dynamic `vendor` partition. Do not interrupt flashing. Use the recovery image matching the recovery you intend to install.
