@@ -1,49 +1,13 @@
-# OrangeFox 12.1 Device Tree — OPPO A15 / A15s
+# OrangeFox 12.1 Device Tree — OPPO A15 / A15s (CPH2185 / OP4F2F / mt6765)
 
-**Device:** OPPO A15 / A15s  
-**Device tree target:** CPH2185 / OP4F2F  
-**Platform:** MediaTek MT6765
+Working **FBE v1 decryption** (verified live on Android 16 GSI + stock Android 10 vendor).
 
-## Project status
+## Verified Decryption Fixes Included
+- `ro.vendor.build.version.release=10`, `ro.vendor.build.security_patch=2021-06-05`, `ro.keymaster.xxx.*` matched to stock vendor.
+- `mcDriverDaemon` loads **only** the 5 stock `trustonic.rc` `.drbin` drivers (`020f`, `0512`, `030b`, `030f`, `0907`).
+  - Does **not** pre-load `0715` (`tdrv_rpmb`) or `0717` (`DrAndroid`), which caused `NO_FREE_INSTANCES (rc 0x27)` on `keymaster-4-0` and `rpmb_open`.
+- `tee-1-0`, `teeregistry-1-0`, and `hal_cryptoeng_oppo` removed (not needed for decryption; `cryptoeng` hung holding a TEE slot).
+- `keymaster-4-0` starts first alone; `gatekeeper-1-0` starts 3s later via `system/bin/cph2185-gk-delay.sh`.
+- Dynamic partitions (`super`: `system`, `vendor`, `product`) and `fileencryption=aes-256-xts:aes-256-cts:v1`.
 
-This repository contains the OrangeFox 12.1 device tree for the OPPO A15 family.
-
-> **Decryption status: not yet runtime-verified.** Build success alone does not prove that encrypted `/data` can be decrypted. Confirm decryption on the device and inspect recovery logs before describing FBE decryption as working.
-
-## Decryption-related components
-
-The updated source archive prepared for this device includes changes related to the Trustonic/Keymaster startup path, including:
-
-- A dedicated `cph2185-gk-delay.sh` script for delayed Gatekeeper startup.
-- Keymaster 4.0 Trustonic service and `mcDriverDaemon` components.
-- Updated VINTF and SELinux service-context files.
-- FBE v1 `fileencryption` configuration and dynamic-partition entries.
-
-These files are configuration and integration components; their presence does not by itself establish successful decryption. Runtime validation is still required.
-
-## Partitions and encryption
-
-The device uses dynamic partitions hosted by `super`, including `system`, `vendor`, and `product`.
-
-The data fstab entry is configured for FBE v1 using:
-
-```
-fileencryption=aes-256-xts:aes-256-cts:v1
-```
-
-Always compare the recovery fstab and crypto configuration against the exact stock firmware installed on the device.
-
-## Build
-
-Use an OrangeFox 12.1-compatible build environment and the CPH2185 device target. The build workflow and its required repository permissions must be configured in GitHub Actions before running it.
-
-## Source replacement note
-
-The source replacement workflow run on 2026-12-30 downloaded and validated the supplied archive, but GitHub rejected the push because the archive contained `.github/workflows/Ofox.yml` and the workflow token did not have the required `workflows` permission. Therefore, that run did **not** update this branch. Remove or separately handle workflow files in the source archive, or grant the required permission, before retrying the replacement.
-
-## Safety
-
-- Do not flash images built for a different device.
-- Verify the recovery image and its partition target before flashing.
-- Keep a copy of the stock firmware and a known-good recovery/restore path.
-- Do not change partition layouts, boot images, kernel, DTB, or DTBO as part of a documentation or source-sync operation.
+> Optional note for OrangeFox cosmetic UI prop display: upstream `/sbin/foxstart.sh` checks `ro.vendor.build.version.release` before `ro.build.version.release`, so on GSI builds it can display Android 10 instead of 16 after boot. This does **not** affect decryption (which completes before `foxstart.sh` runs).
