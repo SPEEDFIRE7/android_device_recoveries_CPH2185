@@ -68,6 +68,5 @@ jobs:
             gh release create "$TAG" "${assets[@]}" \
               --title "CPH2185 ${TAG^^}" \
               --notes "Recovery files for OPPO CPH2185. Assets are published from the configured recovery build." \
-              --verify-tag \
               --repo "$GH_REPO"
           fi
