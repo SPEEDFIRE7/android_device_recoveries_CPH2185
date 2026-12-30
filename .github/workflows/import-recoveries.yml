@@ -84,6 +84,7 @@ jobs:
             git switch -c "$branch"
             git rm -r --ignore-unmatch .
             cp -a "$source"/. .
+            rm -rf .github/workflows
             git add -f .
             git commit -m "Import $branch recovery sources"
             git push origin "HEAD:refs/heads/$branch"
