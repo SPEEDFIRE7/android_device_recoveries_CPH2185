@@ -1,6 +1,11 @@
 # OrangeFox 12.1 Device Tree — OPPO A15 / A15s (CPH2185 / OP4F2F / mt6765)
 
-Working **FBE v1 decryption** (verified live on Android 16 GSI + stock Android 10 vendor).
+Working **FBE v1 decryption** (verified on Android 16 GSI).
+
+## Decryption Compatibility
+
+- Data decryption has not been tested on stock ROM.
+- The patched vendor provided for decryption is intended for GSI use only.
 
 ## Verified Decryption Fixes Included
 - `ro.vendor.build.version.release=10`, `ro.vendor.build.security_patch=2021-06-05`, `ro.keymaster.xxx.*` matched to stock vendor.
@@ -14,4 +19,4 @@ Working **FBE v1 decryption** (verified live on Android 16 GSI + stock Android 1
 
 ## Patched vendor for decryption
 
-[Download Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched). Use this vendor together with this recovery for decryption. Extract the ZIP before flashing the vendor image with fastboot, or flash the downloaded IMG directly. Back up device-specific data first.
+[Download Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched). This patched vendor is intended for GSI use only; use it together with this recovery for decryption. Extract the ZIP before flashing the vendor image with fastboot, or flash the downloaded IMG directly. Back up device-specific data first.
