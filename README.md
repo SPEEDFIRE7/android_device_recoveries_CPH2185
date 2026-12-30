@@ -7,7 +7,6 @@ Patched vendor for the OPPO A15 (CPH2185), intended for use with GSI ROMs.
 - Fixed IMEI display in the dialer using `*#06#` on GSI.
 - Fixed fingerprint persistence after reboot. Up to three fingerprints can be enrolled.
 - Fixed vibration on Android 16 (Android 10–15 are untested).
-- Fixed Play Integrity (tested on a microG GSI only; other configurations are untested).
 
 ## Device compatibility
 
@@ -15,7 +14,7 @@ Fingerprint information is for CPH2185. The vendor may also work on CPH2179, but
 
 ## Known issues
 
-No additional confirmed issues have been reported yet. Android 10–15 vibration and Play Integrity outside the tested microG GSI remain unverified.
+No additional confirmed issues have been reported yet. Android 10–15 vibration and Play Integrity remain untested.
 
 ## Notes
 
