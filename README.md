@@ -27,3 +27,7 @@ No additional confirmed issues have been reported yet. Android 10–15 vibration
 - [OrangeFox 12.1](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/ofox_12.1)
 - [PBRP 12.1](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/pbrp_12.1)
 - [Recovery builder](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/recoveries_builder)
+
+## Patched vendor download
+
+[Vendor Patched release](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched) — download the ZIP or IMG. Extract the ZIP before flashing the vendor image with fastboot; an IMG can be flashed directly with fastboot. Use one of the three compatible recoveries above for decryption.
