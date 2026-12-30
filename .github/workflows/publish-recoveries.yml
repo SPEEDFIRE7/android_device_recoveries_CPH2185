@@ -1,0 +1,63 @@
+name: Publish CPH2185 Recoveries
+
+on:
+  push:
+    tags:
+      - "twrp"
+      - "ofox"
+      - "pbrp"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and publish recovery assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+
+          case "$TAG" in
+            twrp)
+              curl -fL --retry 3 --retry-delay 2 \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-TWRP-52713345289-1/TWRP-CPH2185.img" \
+                -o release-assets/TWRP-CPH2185.img
+              ;;
+            ofox)
+              curl -fL --retry 3 --retry-delay 2 \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-OrangeFox-dedicated-52727435114-1/OrangeFox-CPH2185.img" \
+                -o release-assets/OrangeFox-CPH2185.img
+              curl -fL --retry 3 --retry-delay 2 \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-OrangeFox-dedicated-52727435114-1/OrangeFox-R12.0_dynamic-fl-Stable-CPH2185.zip" \
+                -o release-assets/OrangeFox-R12.0_dynamic-fl-Stable-CPH2185.zip
+              ;;
+            pbrp)
+              curl -fL --retry 3 --retry-delay 2 \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188196-1/PBRP-CPH2185.img" \
+                -o release-assets/PBRP-CPH2185.img
+              curl -fL --retry 3 --retry-delay 2 \
+                "https://github.com/SPEEDFIRE7/TWRP_OFOX_PBRP_SHRP_Recovery_Builder/releases/download/cph2185-PBRP-52718188196-1/PBRP-CPH2185-4.0-20261230-0912-UNOFFICIAL.zip" \
+                -o release-assets/PBRP-CPH2185-4.0-20261230-0912-UNOFFICIAL.zip
+              ;;
+            *)
+              echo "Unsupported recovery tag: $TAG" >&2
+              exit 1
+              ;;
+          esac
+
+          assets=(release-assets/*)
+          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber --repo "$GH_REPO"
+          else
+            gh release create "$TAG" "${assets[@]}" \
+              --title "CPH2185 ${TAG^^}" \
+              --notes "Recovery files for OPPO CPH2185. Assets are published from the configured recovery build." \
+              --verify-tag \
+              --repo "$GH_REPO"
+          fi
