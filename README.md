@@ -10,11 +10,6 @@ Working **FBE v1 decryption** (verified live on Android 16 GSI + stock Android 1
 - `keymaster-4-0` starts first alone; `gatekeeper-1-0` starts 3s later via `system/bin/cph2185-gk-delay.sh`.
 - Dynamic partitions (`super`: `system`, `vendor`, `product`) and `fileencryption=aes-256-xts:aes-256-cts:v1`.
 
-## Build via GitHub Actions
-1. Push this tree to a GitHub repo (branch `android-12.1`).
-2. Run **Actions → PBRP 12.1 Build (CPH2185)**.
-3. Download artifact `PBRP-CPH2185-recovery` (`PBRP*.zip` and `recovery.img`).
-
 ## Local Build
 ```bash
 repo init --depth=1 -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git -b android-12.1
