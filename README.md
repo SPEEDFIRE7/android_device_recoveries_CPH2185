@@ -21,6 +21,10 @@ No additional confirmed issues have been reported yet. Android 10–15 vibration
 - Use a compatible, specific custom recovery to decrypt the vendor. A generic recovery may not work.
 - Back up your device-specific data before flashing. Do not flash device-specific identity or calibration partitions from another device.
 
+## Recovery changelog
+
+- Data decryption has not been tested on stock ROM.
+
 ## Recovery sources
 
 - [TWRP 12.1](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/tree/twrp_12.1)
