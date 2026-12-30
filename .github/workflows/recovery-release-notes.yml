@@ -1,0 +1,35 @@
+name: Update recovery release notes
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recovery-release-notes.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Update release descriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for tag in twrp ofox pbrp; do
+            cat > notes.md <<'EOF'
+          ## Changelog
+
+          - Fixed data decryption.
+          - Added support for the dynamic partitions inside super: System, Vendor and Product.
+          - System, Vendor and Product can be flashed from within the recovery.
+
+          ## Patched vendor
+
+          [Vendor Patched for CPH2185](https://github.com/SPEEDFIRE7/android_device_recoveries_CPH2185/releases/tag/vendor-patched) is required for decryption with this recovery.
+          EOF
+            if [ "$tag" != twrp ]; then
+              printf '\n- Fixed flashlight.\n' >> notes.md
+            fi
+            gh release edit "$tag" --notes-file notes.md
+          done
