@@ -1,0 +1,47 @@
+name: Update CPH2185 release notes
+on:
+  push:
+    branches: [recoveries_builder]
+    paths: ['.github/workflows/update-release-notes-once.yml']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update release notes and clean up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_TOKEN: ${{ secrets.WORKFLOW_CLEANUP_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tag in ofox pbrp twrp vendor-patched; do
+            gh api "repos/$REPO/releases/tags/$tag" > /tmp/release.json
+            python3 - "$tag" <<'PY'
+          import json,sys
+          tag=sys.argv[1]
+          r=json.load(open('/tmp/release.json'))
+          body=r['body'] or ''
+          body=body.replace('Data decryption has not been tested on stock ROM.', 'Stock ROM decryption has been reported working by a user; independent verification is pending.')
+          body=body.replace('Data decryption has not been tested on Stock ROM.', 'Stock ROM decryption has been reported working by a user; independent verification is pending.')
+          body=body.replace('Data decryption has been tested on stock ROM.', 'Stock ROM decryption has been reported working by a user.')
+          body=body.replace('is required for decryption with this recovery.', 'is required for GSI decryption only, not for stock ROM.')
+          body=body.replace('Use one of these compatible recovery builds to decrypt data with this vendor:', 'Use one of these compatible recovery builds for GSI decryption with this vendor:')
+          note='## Stock ROM and GSI compatibility\n\n- Stock ROM: the patched vendor is not required; stock decryption was reported working by a user.\n- GSI: the patched vendor is required for data decryption with these builds.\n- The patched vendor is for GSI only; do not flash it on stock ROM.\n'
+          if '## Stock ROM and GSI compatibility' not in body:
+              body += '\n\n'+note
+          json.dump({'body':body},open('/tmp/update.json','w'))
+          PY
+            gh api --method PATCH "repos/$REPO/releases/tags/$tag" --input /tmp/update.json --silent
+          done
+          path=.github/workflows/update-release-notes-once.yml
+          sha=$(gh api "repos/$REPO/contents/$path?ref=$BRANCH" --jq .sha)
+          if [ -n "${CLEANUP_TOKEN:-}" ]; then export GH_TOKEN="$CLEANUP_TOKEN"; fi
+          if ! gh api --method DELETE "repos/$REPO/contents/$path" -f message="Remove one-time release notes workflow" -f sha="$sha" -f branch="$BRANCH" --silent; then
+            echo "::warning::Could not delete workflow file; workflow requires a token with workflows write permission. Disabling workflow instead."
+            gh api --method PUT "repos/$REPO/actions/workflows/update-release-notes-once.yml/disable" --silent || true
+          fi
