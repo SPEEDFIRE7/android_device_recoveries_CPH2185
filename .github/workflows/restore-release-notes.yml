@@ -1,0 +1,41 @@
+name: Restore original stock decryption notes
+on:
+  push:
+    branches: [recoveries_builder]
+    paths: ['.github/workflows/restore-release-notes.yml']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for tag in ofox pbrp twrp vendor-patched; do
+            gh api "repos/$REPO/releases/tags/$tag" > /tmp/release.json
+            python3 - "$tag" <<'PY'
+          import json,sys
+          tag=sys.argv[1]
+          r=json.load(open('/tmp/release.json'))
+          body=r['body'] or ''
+          body=body.split('\n\n\n## Stock ROM and GSI compatibility')[0]
+          body=body.split('\r\n\r\n\r\n## Stock ROM and GSI compatibility')[0]
+          body=body.replace('Stock ROM decryption has been reported working by a user; independent verification is pending.', 'Data decryption has not been tested on stock ROM.')
+          body=body.replace('Stock ROM decryption has been reported working by a user.', 'Data decryption has not been tested on stock ROM.')
+          body=body.replace('Stock ROM decryption has not been tested on Stock ROM.', 'Data decryption has not been tested on Stock ROM.')
+          body=body.replace('Stock ROM decryption has not been tested on Stock ROM.', 'Data decryption has not been tested on Stock ROM.')
+          body=body.replace('is required for GSI decryption only, not for stock ROM.', 'is required for decryption with this recovery.')
+          body=body.replace('Use one of these compatible recovery builds for GSI decryption with this vendor:', 'Use one of these compatible recovery builds to decrypt data with this vendor:')
+          if tag=='twrp':
+              body=body.replace('Data decryption has not been tested on stock ROM.', 'Data decryption has been tested on stock ROM.',1)
+          json.dump({'body':body},open('/tmp/update.json','w'))
+          PY
+            id=$(python3 -c 'import json; print(json.load(open("/tmp/release.json"))["id"])')
+            gh api --method PATCH "repos/$REPO/releases/$id" --input /tmp/update.json --silent
+            echo "Restored $tag"
+          done
