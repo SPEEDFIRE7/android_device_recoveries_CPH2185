@@ -4,7 +4,7 @@ Working **FBE v1 decryption** (verified on Android 16 GSI).
 
 ## Decryption Compatibility
 
-- Data decryption has not been tested on stock ROM.
+- Stock ROM data decryption has been reported working by a user; this has not been independently verified by the maintainer.
 - The patched vendor provided for decryption is intended for GSI use only.
 
 ## Verified Decryption Fixes Included
@@ -23,7 +23,7 @@ Working **FBE v1 decryption** (verified on Android 16 GSI).
 
 ## Required flashing steps (GSI only)
 
-**Important:** Before using this patched vendor for GSI decryption, flash the supplied `vbmeta_disabled.img` to all three partitions: `vbmeta`, `vbmeta_system`, and `vbmeta_vendor`. This patched vendor and procedure are intended for GSI use only. Data decryption has not been tested on stock ROM. Back up your data first.
+**Important:** Before using this patched vendor for GSI decryption, flash the supplied `vbmeta_disabled.img` to all three partitions: `vbmeta`, `vbmeta_system`, and `vbmeta_vendor`. This patched vendor and procedure are intended for GSI use only. Stock ROM data decryption has been reported working by a user; this has not been independently verified by the maintainer. Back up your data first.
 
 Download the required images to the same folder as your platform-tools:
 
