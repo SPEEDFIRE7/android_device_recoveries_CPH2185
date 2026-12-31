@@ -74,7 +74,7 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
 
     # Maintainer / build branding
     export OF_MAINTAINER="SPEEDFIRE"
-    export FOX_BUILD_TYPE="Stable"
+    export FOX_BUILD_TYPE="unofficial"
     export FOX_VARIANT="dynamic-fl"
 
     # Log build vars if requested
