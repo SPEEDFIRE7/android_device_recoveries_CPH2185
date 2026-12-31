@@ -2,8 +2,6 @@
 
 [![Telegram](https://img.shields.io/badge/Telegram-Join%20Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/OPPOA15Updates)
 
-Telegram channel for CPH2185 and CPH2179 support.
-
 Working **FBE v1 decryption** (verified on Android 16 GSI).
 
 ## Decryption Compatibility
