@@ -2,8 +2,6 @@
 
 [![Telegram](https://img.shields.io/badge/Telegram-Join%20Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/OPPOA15Updates)
 
-Telegram channel for CPH2185 and CPH2179 support.
-
 Independent GitHub Actions build workflows for **TWRP**, **OrangeFox**, and **PitchBlack Recovery Project (PBRP)**.
 
 ## Build runner
