@@ -36,7 +36,9 @@ jobs:
               body += '\n\n'+note
           json.dump({'body':body},open('/tmp/update.json','w'))
           PY
-            gh api --method PATCH "repos/$REPO/releases/tags/$tag" --input /tmp/update.json --silent
+            release_id=$(python3 -c 'import json; print(json.load(open("/tmp/release.json"))["id"])')
+            gh api --method PATCH "repos/$REPO/releases/$release_id" --input /tmp/update.json --silent
+            echo "Updated $tag"
           done
           path=.github/workflows/update-release-notes-once.yml
           sha=$(gh api "repos/$REPO/contents/$path?ref=$BRANCH" --jq .sha)
